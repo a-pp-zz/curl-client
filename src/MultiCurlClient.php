@@ -77,7 +77,7 @@ class MultiCurlClient {
 		return $this->_results;
 	}
 
-	private function _get_request_id (mixed $handle)
+	private function _get_request_id ($handle)
 	{
 		if (is_resource($handle)) {
 			$request_id = (string)$handle;
