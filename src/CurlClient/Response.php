@@ -78,7 +78,7 @@ class Response {
 
     public function execute ()
     {
-        if (is_resource($this->_request)) {
+        if (is_resource($this->_request) or $this->_request instanceof \CurlHandle) {
 
             $this->_body = $this->_rawbody = call_user_func ($this->_get_content_func, $this->_request);
 
@@ -107,11 +107,9 @@ class Response {
         if (file_exists ($download_path) AND is_dir ($download_path) AND is_writeable ($download_path)) {
             $filename = empty ($filename) ? basename($this->_url) : $filename;
             $download_path .= DIRECTORY_SEPARATOR . $filename;
-        }
-        elseif (file_exists ($download_path) AND ! is_writeable ($download_path)) {
+        } elseif (file_exists ($download_path) AND ! is_writeable ($download_path)) {
             return FALSE;
-        }
-        elseif ( ! is_writeable (dirname($download_path))) {
+        } elseif ( ! is_writeable (dirname($download_path))) {
             return FALSE;
         }
 
@@ -166,8 +164,7 @@ class Response {
 
         if (strpos($content_type, 'json')) {
             $this->_body = json_decode ($this->_body, TRUE);
-        }
-        elseif (class_exists('\SimpleXMLElement') AND strpos($content_type, 'xml')) {
+        } elseif (class_exists('\SimpleXMLElement') AND strpos($content_type, 'xml')) {
             $object = simplexml_load_string ($this->_body, "SimpleXMLElement", LIBXML_NOCDATA);
             $this->_body = json_decode(json_encode($object), TRUE);
             unset ($object);

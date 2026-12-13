@@ -17,6 +17,8 @@ class MultiCurlClient {
 	public function __construct ()
 	{
 		$this->_mc = curl_multi_init ();
+		$this->_queue = [];
+		$this->_results = [];
 	}
 
 	public static function factory ()
@@ -26,9 +28,6 @@ class MultiCurlClient {
 
 	public function add ($request, $params = [])
 	{
-		$this->_queue = (array)$this->_queue;
-		$queue_pos = count($this->_queue) - 1;
-
 		if (is_array ($request) AND ! empty ($request)) {
 			foreach ($request as $r) {
 				$this->add ($r, $params);
@@ -38,24 +37,31 @@ class MultiCurlClient {
 			$request = $request->get_request();
 		} elseif (is_string ($request)) {
 			$request = CurlClient::get ($request, $params)->get_request();
-		} elseif ( ! is_resource ($request)) {
+		} elseif ( ! is_resource ($request) or ! $request instanceof \CurlHandle) {
 			throw new MultiCurlClientException ('Wrong type of request');
 		}
 
 		curl_multi_add_handle ($this->_mc, $request);
-		$this->_queue[(string)$request] = ++$queue_pos;
+		$request_id = $this->_get_request_id ($request);
+		$this->_queue[] = $request_id;
+
 		return $this;
 	}
 
 	public function execute ()
 	{
 		do {
-		  	curl_multi_exec ($this->_mc, $running);
-		  	curl_multi_select ($this->_mc);
+		  	$status = curl_multi_exec ($this->_mc, $running);
+
+	        if ($status !== CURLM_OK) {
+	            throw new RuntimeException(curl_multi_strerror($status));
+	        }
+
+		  	curl_multi_select ($this->_mc, 1.0);
 		} while ($running > 0);
 
-	    while ($info = curl_multi_info_read ($this->_mc)) {
-	    	$this->_add_result ($info);
+	    while (($info = curl_multi_info_read ($this->_mc)) !== false) {
+	    	$this->_add_result ($info['handle']);
 	    }
 
 	    return $this;
@@ -71,21 +77,34 @@ class MultiCurlClient {
 		return $this->_results;
 	}
 
-	public function _add_result ($info)
+	private function _get_request_id (mixed $handle)
 	{
-		$handle = Arr::get ($info, 'handle');
-
 		if (is_resource($handle)) {
+			$request_id = (string)$handle;
+		} elseif ($handle instanceof \CurlHandle) {
+			$request_id = spl_object_id ($handle);
+		}
 
-			$qid = Arr::get ($this->_queue, (string)$handle, -1);
+		return $request_id;
+	}
+
+	public function _add_result ($handle)
+	{
+		if (is_resource($handle) or $handle instanceof \CurlHandle) {
+
+			$request_id = $this->_get_request_id ($handle);
 			$result = CurlClient\Response::factory ($handle, TRUE)
 											->verbose (FALSE)
 											->execute();
 
-			$qid >= 0 ? $this->_results[$qid] = $result : $this->_results[] = $result;
+			$qid = Arr::get (array_flip ($this->_queue), $request_id, 0);
+			$this->_results[$qid] = $result;
 
 			curl_multi_remove_handle ($this->_mc, $handle);
-			curl_close ($handle);
+
+			if (version_compare(PHP_VERSION, '8.5.0', '<')) {
+				curl_close ($handle);
+			}
 		} else {
 			throw new MultiCurlClientException ('Wrong curl handle');
 		}

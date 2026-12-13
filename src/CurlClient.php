@@ -46,6 +46,7 @@ class CurlClient {
 	private $_http_version = 2;
 	private $_verbose;
 	private $_files = [];
+	private $_options = [];
 	private $_file_handle;
 
 	const GET    = 'GET';
@@ -533,7 +534,7 @@ class CurlClient {
 							$this->_url = rtrim ($this->_url, '/') . DIRECTORY_SEPARATOR . basename ($file);
 						endif;
 					endif;
-				endif;				
+				endif;
 
 				if ( ! empty ($this->_payload)) :
 					$this->set_option ('CURLOPT_POSTFIELDS', $this->_payload);
@@ -598,7 +599,9 @@ class CurlClient {
 			fclose ($this->_file_handle);
 		}
 
-		curl_close ($this->_request);
+		if (version_compare(PHP_VERSION, '8.5.0', '<')) {
+			curl_close ($this->_request);
+		}
 
 		return $this;
 	}

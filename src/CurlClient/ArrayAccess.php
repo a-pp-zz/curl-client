@@ -13,36 +13,33 @@ class ArrayAccess implements \ArrayAccess, \Countable {
         }
     }
 
-    public function offsetExists ($offset)
+    public function offsetExists (mixed $offset) : bool
     {
         return isset($this->_container[$offset]);
     }
 
-    public function offsetGet ($offset)
+    public function offsetGet (mixed $offset) : mixed
     {
         return $this->offsetExists($offset) ? $this->_container[$offset] : NULL;
     }
 
-    public function offsetSet ($offset, $value)
+    public function offsetSet (mixed $offset, mixed $value) : void
     {
-        if (empty($offset))
-        {
+        if (empty($offset)) {
             $this->_container[] = $value;
-        }
-        else
-        {
+        } else {
             $this->_container[$offset] = $value;
         }
     }
 
-    public function offsetUnset($offset)
+    public function offsetUnset(mixed $offset) : void
     {
         if ($this->offsetExists($offset)) {
             unset($this->_container[$offset]);
         }
     }
 
-    public function count()
+    public function count() : int
     {
         return count($this->_container);
     }
