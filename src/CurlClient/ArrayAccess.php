@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 namespace AppZz\Http\CurlClient;
 
 class ArrayAccess implements \ArrayAccess, \Countable {
@@ -13,17 +15,20 @@ class ArrayAccess implements \ArrayAccess, \Countable {
         }
     }
 
-    public function offsetExists (mixed $offset) : bool
+    #[\ReturnTypeWillChange]
+    public function offsetExists ($offset)
     {
         return isset($this->_container[$offset]);
     }
 
-    public function offsetGet (mixed $offset) : mixed
+    #[\ReturnTypeWillChange]
+    public function offsetGet ($offset)
     {
         return $this->offsetExists($offset) ? $this->_container[$offset] : NULL;
     }
 
-    public function offsetSet (mixed $offset, mixed $value) : void
+    #[\ReturnTypeWillChange]
+    public function offsetSet ($offset, $value)
     {
         if (empty($offset)) {
             $this->_container[] = $value;
@@ -32,14 +37,16 @@ class ArrayAccess implements \ArrayAccess, \Countable {
         }
     }
 
-    public function offsetUnset(mixed $offset) : void
+    #[\ReturnTypeWillChange]
+    public function offsetUnset($offset)
     {
         if ($this->offsetExists($offset)) {
             unset($this->_container[$offset]);
         }
     }
 
-    public function count() : int
+    #[\ReturnTypeWillChange]
+    public function count()
     {
         return count($this->_container);
     }
