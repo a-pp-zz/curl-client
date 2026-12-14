@@ -151,7 +151,7 @@ class Response {
             $this->_headers = Headers::parse_headers ($this->_rawbody, $headers_size);
 
             if ($this->_headers->count()) {
-                $this->_body = mb_substr ($this->_rawbody, $headers_size);
+                $this->_body = substr ($this->_rawbody, $headers_size);
             }
         }
 

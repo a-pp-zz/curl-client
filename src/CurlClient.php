@@ -205,6 +205,17 @@ class CurlClient {
 	}
 
 	/**
+	 * Set binary transfer
+	 * @return CurlClient
+	 */
+	public function binary ()
+	{
+		$this->set_option ('CURLOPT_BINARYTRANSFER', TRUE);
+		$this->no_headers();
+		return $this;
+	}	
+
+	/**
 	 * Add header
 	 * @param string $key
 	 * @param string $value
